@@ -24,7 +24,7 @@
 </div>
 <hr>
 <div id="container_CRC">
-	<h2>Farming Simulator 2011 dataS.gar CRC Patch:</h1>
+	<h2>Farming Simulator 2011, Demolition Company dataS.gar CRC Patch:</h1>
 	<table><thead>
 		<tr>
 			<td align='right'><b>Executable:</b></td>
@@ -32,7 +32,7 @@
 		</tr>
 		<tr>
 			<td></td>
-			<td><button id="patch_CRC" disabled>Patch (FarmingSimulator2011)game.exe</button></td>
+			<td><button id="patch_CRC" disabled>Patch (FarmingSimulator2011|DemolitionCompany)game.exe</button></td>
 		</tr>
 	</thead></table>
 	<br>
@@ -54,7 +54,7 @@
 </div>
 <hr>
 
-<a href="http://biskupova.televiziastb.sk/">Morc</a> @ <a href="http://370.network">370network</a> & <a href="https://komeo.xyz/ls2009mods">LS 2009 Mods Archive</a>
+<a href="http://morci.at/ka">Morc</a> @ <a href="http://370.network">370network</a> & <a href="https://komeo.xyz/ls2009mods">LS 2009 Mods Archive</a>
 
 
 
@@ -68,6 +68,7 @@
 // 31.01.2025 - LS2011/SRS2012 DLC patch
 // 05.02.2025 - DC DLC patch
 // 06.02.2025 - LS2013 64bit FontRenderer patch, LS2013 64bit DLC patch
+// 03.12.2026 - LS2011 (second) + DC (f) + DC (s) CRC check patch
 
 function hex(inputArray)
 {
@@ -76,6 +77,15 @@ function hex(inputArray)
 	  hexString += inputArray[i].toString(16).toUpperCase();
 	}
 	return hexString;
+}
+
+function makePatchArray(length, value) {
+	var arr = new Array(length);
+	var i;
+	for (i = 0; i < length; i++) {
+		arr[i] = value;
+	}
+	return arr;
 }
 
 function findBytes(buffer, sequence) {
@@ -190,15 +200,44 @@ document.getElementById("fileInput_CRC").addEventListener("change", (event) => {
 		
 		patchButton.disabled = false;
 		patchButton.onclick = () => {
-			var crcOffset = findBytes(gameExecutable, [0x68, 0xC0, 0x86, 0x5F, 0x00, 0x53]);
+			var LS2011crcOffset = findBytes(gameExecutable, [0x68, 0xC0, 0x86, 0x5F, 0x00, 0x53]);
+			var LS2011crcOffset2 = findBytes(gameExecutable, [0x68, 0xC0, 0x87, 0x5F, 0x00, 0x50]);
+			var DCcrcOffset = findBytes(gameExecutable, [0x53, 0x6A, 0x00, 0xFF, 0x15, 0x5C]);
+			var DCcrcOffset2 = findBytes(gameExecutable, [0x57, 0x6A, 0x00, 0xFF, 0x15, 0x58]);
 		
-			if (crcOffset == -1)
+			var game = "";
+			
+			if (LS2011crcOffset != -1)
+			{
+				var crcPatch = makePatchArray(0x15, 0x90);
+				var crcOffset = LS2011crcOffset;
+				game = "LS2011 (first)";
+			}
+			else if (LS2011crcOffset2 != -1)
+			{
+				var crcPatch = makePatchArray(0x15, 0x90);
+				var crcOffset = LS2011crcOffset2;
+				game = "LS2011 (second)";
+			}
+			else if (DCcrcOffset != -1)
+			{
+				var crcPatch = makePatchArray(0x1F, 0x90);
+				var crcOffset = DCcrcOffset;
+				game = "DC (first)";
+			}
+			else if (DCcrcOffset2 != -1)
+			{
+				var crcPatch = makePatchArray(0x1F, 0x90);
+				var crcOffset = DCcrcOffset2;
+				game = "DC (first)";
+			}
+			
+			if (game == "")
 				alert(`Failed to find offsets, is your game executable already patched?`);
 			else
 			{
-				
-				for (var i = 0; i < 0x15; i++) {
-					gameExecutable[crcOffset + i] = 0x90;
+				for (var i = 0; i < crcPatch.length; i++) {
+					gameExecutable[crcOffset + i] = crcPatch[i];
 				}
 				
 				var patchedExecutable = new Blob([gameExecutable], { type: file.type });
@@ -210,7 +249,7 @@ document.getElementById("fileInput_CRC").addEventListener("change", (event) => {
 				document.getElementById("container_CRC").appendChild(link);
 				link.click();
 			
-				alert(`CopyProtection_00: ${crcOffset}\nSuccess!`);
+				alert(`Found game: ${game}\nCopyProtection_00: ${crcOffset}\nSuccess!`);
 			}
 			
 		};
